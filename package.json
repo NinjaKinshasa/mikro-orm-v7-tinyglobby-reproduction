@@ -13,8 +13,10 @@
   "dependencies": {
     "@mikro-orm/core": "next",
     "@mikro-orm/decorators": "next",
+    "@mikro-orm/migrations": "next",
     "@mikro-orm/sqlite": "next",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "tinyglobby": "^0.2.16"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Entity, PrimaryKey, Property, ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { MikroORM } from '@mikro-orm/sqlite';
+import { Migrator } from '@mikro-orm/migrations';
 
 @Entity()
 class User {
@@ -30,6 +31,10 @@ beforeAll(async () => {
     metadataProvider: ReflectMetadataProvider,
     debug: ['query', 'query-params'],
     allowGlobalContext: true, // only for testing
+    extensions: [Migrator],
+    migrations: {
+      path: 'src/migrations',
+    },
   });
   await orm.schema.refresh();
 });
@@ -38,17 +43,14 @@ afterAll(async () => {
   await orm.close(true);
 });
 
-test('basic CRUD example', async () => {
-  orm.em.create(User, { name: 'Foo', email: 'foo' });
-  await orm.em.flush();
-  orm.em.clear();
+test('will fail when running migrations with tinyglobby installed', async () => {
+  await orm.migrator.up();
+});
 
-  const user = await orm.em.findOneOrFail(User, { email: 'foo' });
-  expect(user.name).toBe('Foo');
-  user.name = 'Bar';
-  orm.em.remove(user);
-  await orm.em.flush();
+test('will succeed when running migrations without tinyglobby', async () => {
+   const { fs: mikroFs } = await import('@mikro-orm/core/fs-utils');
+    const originalGlob = mikroFs.glob.bind(mikroFs);
+    mikroFs.glob = (input: string | string[], cwd?: string) => originalGlob(input, cwd ?? process.cwd());
 
-  const count = await orm.em.count(User, { email: 'foo' });
-  expect(count).toBe(0);
+  await orm.migrator.up();
 });
